@@ -6,10 +6,6 @@ use Illuminate\Http\Request;
 
 class AuthController extends Controller
 {
-    // Contoh akun utama (bisa disesuaikan di .env atau langsung di sini)
-    private const ADMIN_CODE = 'ADMIN01';
-    private const ADMIN_PASS = 'admin123';
-
     public function showLogin()
     {
         if (session('is_admin')) {
@@ -21,28 +17,31 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $request->validate([
+        $validated =$request->validate([
             'access_code' => 'required|string',
             'password'    => 'required|string',
         ]);
 
-        $code = strtoupper(trim($request->access_code));
-        $pass = $request->password;
+        $expectedCode = strtoupper(trim((string) env('ADMIN_ACCESS_CODE', 'FAIR')));$expectedPassword = (string) env('ADMIN_PASSWORD', 'F@ir2026#QR!9');
 
-        if ($code === self::ADMIN_CODE && $pass === self::ADMIN_PASS) {
-            $request->session()->put('is_admin', true);
-            $request->session()->put('admin_code', $code);
+        $inputCode = strtoupper(trim($validated['access_code']));
+        $inputPassword =$validated['password'];
+
+        if ($inputCode ===$expectedCode && hash_equals($expectedPassword,$inputPassword)) {
+            $request->session()->regenerate();$request->session()->put('is_admin', true);
+            $request->session()->put('admin_code',$inputCode);
 
             return redirect()->route('inventory.index')->with('success', 'Berhasil masuk ke akun utama.');
         }
 
-        return back()->withInput()->with('error', 'Kode atau kata sandi salah.');
+        return back()->withInput()->with('error', 'Kode akses atau kata sandi salah.');
     }
 
     public function logout(Request $request)
     {
         $request->session()->forget(['is_admin', 'admin_code']);
+        $request->session()->invalidate();$request->session()->regenerateToken();
 
-        return redirect()->route('inventory.scan')->with('success', 'Keluar dari akun utama.');
+        return redirect()->route('login')->with('success', 'Anda telah keluar dari akun utama.');
     }
 }

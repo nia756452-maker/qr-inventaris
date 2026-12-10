@@ -26,16 +26,23 @@
         .qr-box { display: inline-block; padding: 5px; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; }
         .proof-img { width: 56px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; }
         .total-box { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #eef2ff; color: #1e1b4b; font-size: 15px; font-weight: 700; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+        .total-row td { background: #eef2ff; color: #1e1b4b; font-weight: 700; }
         .alert-ok { background: #dcfce7; color: #166534; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
         .alert-err { background: #fee2e2; color: #991b1b; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; }
         .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
         .badge-peminjaman { background: #fef3c7; color: #92400e; }
         .badge-pengembalian { background: #dbeafe; color: #1e40af; }
         .badge-penerimaan { background: #dcfce7; color: #166534; }
+        .site-footer { margin-top: 20px; padding-top: 12px; text-align: center; font-size: 12px; color: #64748b; }
         @media print {
+            @page { margin: 12mm; }
             .no-print { display: none !important; }
-            body { background: #fff; padding: 0; }
-            .card { box-shadow: none; border: none; padding: 0; }
+            body { background: #fff; max-width: 100%; margin: 0; padding: 0; color: #000; }
+            .card { box-shadow: none; border: 1px solid #cbd5e1; border-radius: 0; padding: 12px; margin-bottom: 0; }
+            .table-wrap { overflow: visible; }
+            table { font-size: 12px; }
+            th, td { border-bottom: 1px solid #94a3b8; padding: 6px 8px; }
+            .total-row td { background: #f1f5f9 !important; color: #000 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
 </head>
@@ -43,14 +50,14 @@
     <div class="top-bar no-print">
         <div>
             <h2 style="margin:0;">Akun Utama ({{ session('admin_code') }})</h2>
-            <div style="font-size:12px; color:#64748b;">Kelola barang, riwayat terbaru ke bawah, hapus data, & download laporan</div>
+            <div style="font-size:12px; color:#64748b;">Kelola barang, riwayat terbaru ke bawah, hapus data, & download/cetak PDF</div>
         </div>
         <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
             <a href="{{ route('inventory.scan') }}" class="btn btn-secondary">Halaman Scan QR</a>
-            <button type="button" onclick="window.print()" class="btn btn-secondary">Cetak / Simpan PDF</button>
+            <button type="button" onclick="window.print()" class="btn btn-primary">Simpan / Print PDF</button>
             <form action="{{ route('logout') }}" method="POST" style="margin:0;">
                 @csrf
-                <button type="submit" class="btn btn-primary">Keluar</button>
+                <button type="submit" class="btn btn-secondary">Keluar</button>
             </form>
         </div>
     </div>
@@ -124,7 +131,7 @@
                                 <td><strong>{{ $item->stock }}</strong> {{ $item->unit }}</td>
                                 <td>
                                     <div class="qr-box">
-                                        <div class="qr-target" data-code="{{ $item->code }}"></div>
+                                        <div class="qr-target" data-url="{{ route('inventory.scan', ['code' => $item->code]) }}" data-code="{{ $item->code }}"></div>
                                     </div>
                                 </td>
                                 <td class="no-print" style="white-space:nowrap;">
@@ -485,8 +492,11 @@
     @elseif($tab === 'semua_barang')
         <div class="card">
             <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
-                <h3 style="margin:0;">Tabel Data Semua Barang (QR + Non-QR)</h3>
-                <a href="{{ route('inventory.export', ['type' => 'semua_barang']) }}" class="btn btn-export no-print">Download Semua Barang (Excel/CSV)</a>
+                <h3 style="margin:0;">Data Semua Barang</h3>
+                <div class="no-print" style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <button type="button" onclick="window.print()" class="btn btn-secondary">Simpan / Print PDF</button>
+                    <a href="{{ route('inventory.export', ['type' => 'semua_barang']) }}" class="btn btn-export">Download Excel (CSV)</a>
+                </div>
             </div>
 
             <div class="table-wrap">
@@ -512,31 +522,10 @@
                         @empty
                             <tr><td colspan="5" style="text-align:center; color:#64748b;">Belum ada data barang.</td></tr>
                         @endforelse
-                    </tbody>
-                </table>
-            </div>
-
-            <h4 style="margin-top:18px;">Tabel Total per Nama Barang</h4>
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Nama Barang</th>
-                            <th>Total</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse($summaryByName as $s)
-                            <tr>
-                                <td><strong>{{ $s['name'] }}</strong></td>
-                                <td><strong>{{ $s['quantity'] }}</strong> {{ $s['unit'] }}</td>
-                            </tr>
-                        @empty
-                            <tr><td colspan="2" style="text-align:center; color:#64748b;">Belum ada data.</td></tr>
-                        @endforelse
-                        <tr>
-                            <td><strong>TOTAL KESELURUHAN BARANG</strong></td>
-                            <td><strong>{{ $grandTotalAllStock }}</strong></td>
+                        <tr class="total-row">
+                            <td colspan="3">TOTAL SEMUA BARANG</td>
+                            <td>{{ $grandTotalAllStock }}</td>
+                            <td>item/unit</td>
                         </tr>
                     </tbody>
                 </table>
@@ -544,11 +533,15 @@
         </div>
     @endif
 
+    <div class="site-footer">
+        &copy; {{ date('Y') }} Hak Cipta Dilindungi &bull; by {{ env('APP_COPYRIGHT_BY', 'Nia') }}
+    </div>
+
     <script>
         document.querySelectorAll('.qr-target').forEach((el) => {
-            const code = el.getAttribute('data-code');
+            const qrPayload = el.getAttribute('data-url') || el.getAttribute('data-code');
             new QRCode(el, {
-                text: code,
+                text: qrPayload,
                 width: 76,
                 height: 76
             });
